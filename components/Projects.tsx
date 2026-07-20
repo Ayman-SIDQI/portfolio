@@ -1,0 +1,208 @@
+"use client";
+
+import { useRef, MouseEvent } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { ExternalLink, Code } from "lucide-react";
+
+type Role = 'friend' | 'foe' | 'employer';
+
+const PORTFOLIO_ITEMS = [
+  {
+    title: "DogLoop",
+    category: "Full-Stack SaaS",
+    description: "A comprehensive SaaS platform for dog owner networking and playdate coordination, featuring compatibility matching and subscription management.",
+    hostileDesc: "WARNING: High-level data structures detected. Intruders will be routed to the quarantine zone.",
+    employerDesc: "Built a production-ready SaaS using Next.js and Supabase, implementing complex backend logic, payments with Stripe, and AI integrations.",
+    tags: ["Next.js", "Supabase", "Stripe", "Tailwind CSS"],
+    link: "https://dogloop.co/",
+    github: "#",
+  },
+  {
+    title: "AccForge",
+    category: "Digital Marketplace",
+    description: "A digital marketplace with multi-provider payment processing, escrow systems, and secure digital product delivery.",
+    hostileDesc: "Financial transaction firewall active. Your attempts to bypass the JWT authentication have been logged.",
+    employerDesc: "Developed a secure marketplace with React 18 and FastAPI, handling complex multi-tier escrow logic and secure containerized deployments.",
+    tags: ["React", "FastAPI", "Docker", "Redis"],
+    link: "#",
+    github: "#",
+  },
+  {
+    title: "Navimar Systems",
+    category: "Real-time Surveillance",
+    description: "Web application for real-time maritime surveillance using the Automatic Identification System (AIS) and advanced mapping.",
+    hostileDesc: "Surveillance grid online. Tracking unauthorized access attempts across the maritime sector.",
+    employerDesc: "Engineered high-performance real-time mapping solutions handling vast amounts of data with MapLibre GL and Redux.",
+    tags: ["React.js", "TypeScript", "MapLibre GL"],
+    link: "#",
+    github: "#",
+  },
+  {
+    title: "PortEYE",
+    category: "Computer Vision System",
+    description: "Ship classification system featuring a fine-tuned YOLO model, blending AI detection with a 3D visualization frontend.",
+    hostileDesc: "Computer vision anomaly detected. You are being analyzed by the neural network.",
+    employerDesc: "Integrated complex machine learning pipelines (YOLO/FastAPI) with an interactive 3D frontend using React Three Fiber.",
+    tags: ["YOLO", "FastAPI", "Three.js"],
+    link: "#",
+    github: "#",
+  },
+  {
+    title: "Ft_transcendence",
+    category: "Real-time Multiplayer",
+    description: "A highly interactive multiplayer Pong platform utilizing Django Channels for seamless real-time matchmaking.",
+    hostileDesc: "WebSockets encrypted. Any attempt to intercept the game state will result in immediate connection termination.",
+    employerDesc: "Demonstrated full-stack capabilities by orchestrating real-time state management and WebSockets via Django.",
+    tags: ["Django", "WebSockets", "Multiplayer"],
+    link: "#",
+    github: "#",
+  },
+  {
+    title: "tareeqhealth",
+    category: "Mobile Application",
+    description: "A streamlined doctor appointment application enabling users to browse medical specialties and book virtual consultations.",
+    hostileDesc: "Medical database heavily encrypted. Access denied to unauthorized personnel.",
+    employerDesc: "Delivered a cross-platform mobile experience using React Native to facilitate remote healthcare access.",
+    tags: ["React Native", "Mobile"],
+    link: "#",
+    github: "#",
+  }
+];
+
+function TiltCard({ project, idx, role }: { project: typeof PORTFOLIO_ITEMS[0], idx: number, role: Role }) {
+  const ref = useRef<HTMLDivElement>(null);
+  
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const mouseXSpring = useSpring(x, { stiffness: 300, damping: 20 });
+  const mouseYSpring = useSpring(y, { stiffness: 300, damping: 20 });
+
+  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["15deg", "-15deg"]);
+  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-15deg", "15deg"]);
+
+  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    
+    const width = rect.width;
+    const height = rect.height;
+    
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    
+    const xPct = mouseX / width - 0.5;
+    const yPct = mouseY / height - 0.5;
+    
+    x.set(xPct);
+    y.set(yPct);
+  };
+
+  const handleMouseLeave = () => {
+    x.set(0);
+    y.set(0);
+  };
+
+  const isFoe = role === 'foe';
+  
+  const description = isFoe ? project.hostileDesc : role === 'employer' ? project.employerDesc : project.description;
+  
+  // Dynamic styling based on role
+  const hoverColor = isFoe ? "group-hover:text-red-500" : role === 'employer' ? "group-hover:text-[#ecc7ae]" : "group-hover:text-white";
+  const hoverBorderColor = isFoe ? "group-hover:border-red-500/30" : role === 'employer' ? "group-hover:border-[#ecc7ae]/30" : "group-hover:border-white/10";
+  const iconHoverColor = isFoe ? "hover:text-red-500 hover:bg-red-500/10" : role === 'employer' ? "hover:text-[#ecc7ae] hover:bg-[#ecc7ae]/10" : "hover:text-white hover:bg-white/20";
+  const tagColor = isFoe ? "bg-red-500/10 border-red-500/20 text-red-200" : role === 'employer' ? "bg-[#ecc7ae]/10 border-[#ecc7ae]/20 text-[#ecc7ae]" : "bg-white/5 border-white/10 text-zinc-300";
+
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ delay: idx * 0.2, duration: 0.5 }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={{ 
+        rotateX, 
+        rotateY,
+        transformStyle: "preserve-3d"
+      }}
+      className="group relative p-[1px] rounded-2xl bg-gradient-to-b from-white/20 to-white/5 cursor-pointer perspective-1000 h-full"
+    >
+      <div 
+        className={`absolute inset-0 bg-gradient-to-b opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl ${isFoe ? 'from-red-500/20 to-transparent' : role === 'employer' ? 'from-[#ecc7ae]/20 to-transparent' : 'from-white/10 to-transparent'}`}
+        style={{ transform: "translateZ(10px)" }}
+      />
+      
+      <div 
+        className={`relative h-full bg-black/60 backdrop-blur-xl p-8 rounded-2xl flex flex-col border border-white/5 transition-colors ${hoverBorderColor}`}
+        style={{ transform: "translateZ(30px)" }}
+      >
+        <span className={`text-xs uppercase tracking-widest font-bold mb-2 transition-colors ${hoverColor}`}>
+          {project.category}
+        </span>
+        <h3 className={`text-2xl font-semibold mb-4 text-white transition-colors ${hoverColor}`}>
+          {project.title}
+        </h3>
+        <p className="text-zinc-400 mb-8 flex-grow leading-relaxed">
+          {description}
+        </p>
+        
+        <div className="flex flex-wrap gap-2 mb-8">
+          {project.tags.map((tag, tIdx) => (
+            <span key={tIdx} className={`px-3 py-1 text-xs font-medium rounded-full border ${tagColor}`}>
+              {tag}
+            </span>
+          ))}
+        </div>
+        
+        <div className="flex gap-4 items-center">
+          {project.link && project.link !== "#" && (
+            <a href={project.link} target="_blank" rel="noopener noreferrer" className={`p-2 bg-white/10 rounded-full transition-colors text-white ${iconHoverColor}`}>
+              <ExternalLink size={20} />
+            </a>
+          )}
+          {project.github && project.github !== "#" && (
+            <a href={project.github} target="_blank" rel="noopener noreferrer" className={`p-2 bg-white/10 rounded-full transition-colors text-white ${iconHoverColor}`}>
+              <Code size={20} />
+            </a>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+export default function Projects({ role }: { role: Role }) {
+  const getSectionTitle = () => {
+    switch (role) {
+      case 'foe': return "System Exploits";
+      case 'employer': return "Selected Works";
+      case 'friend':
+      default: return "Recent Projects";
+    }
+  };
+
+  const titleColor = role === 'foe' ? "from-red-500 to-red-500/50" : role === 'employer' ? "from-[#ecc7ae] to-[#ecc7ae]/50" : "from-white to-white/50";
+
+  return (
+    <section className="py-32 px-6 md:px-12 max-w-6xl mx-auto relative z-10" id="projects">
+      <motion.div
+        initial={{ opacity: 0, y: 50 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-100px" }}
+        transition={{ duration: 0.8 }}
+      >
+        <h2 className={`text-4xl md:text-5xl font-bold mb-16 text-transparent bg-clip-text bg-gradient-to-r ${titleColor} uppercase tracking-widest text-center md:text-left`}>
+          {getSectionTitle()}
+        </h2>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style={{ perspective: "1000px" }}>
+          {PORTFOLIO_ITEMS.map((project, idx) => (
+            <TiltCard key={idx} project={project} idx={idx} role={role} />
+          ))}
+        </div>
+      </motion.div>
+    </section>
+  );
+}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100">
+  <defs>
+    <pattern id="zellige" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+      <!-- base tile -->
+      <rect x="0" y="0" width="100" height="100" fill="#000000" />
+
+      <!-- eight-pointed star formed by an axis-aligned square overlapping a 45°-rotated square (diamond) -->
+      <g fill="none" stroke="#c9a24b" stroke-width="0.6" opacity="0.55">
+        <path d="M50,0 L100,50 L50,100 L0,50 Z" />
+        <rect x="25" y="25" width="50" height="50" />
+      </g>
+
+      <!-- inner star fill, subtle -->
+      <path
+        d="M50,25 L62,38 L75,50 L62,62 L50,75 L38,62 L25,50 L38,38 Z"
+        fill="#c9a24b"
+        opacity="0.12"
+      />
+
+      <!-- corner cross fragments (completed when tiles repeat) -->
+      <g fill="none" stroke="#c9a24b" stroke-width="0.6" opacity="0.35">
+        <path d="M0,50 L25,25 M25,25 L50,0 M50,0 L75,25 M75,25 L100,50" />
+        <path d="M0,50 L25,75 M25,75 L50,100 M50,100 L75,75 M75,75 L100,50" />
+      </g>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="100" height="100" fill="url(#zellige)" />
+</svg>
