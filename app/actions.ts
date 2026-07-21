@@ -26,7 +26,7 @@ export async function sendEmailAction(formData: FormData) {
         "Authorization": `Bearer ${resendApiKey}`,
       },
       body: JSON.stringify({
-        from: "Portfolio Contact <onboarding@resend.dev>", // Change to verified domain
+        from: "Portfolio Contact <contact@aymansidqi.org>", // Change to verified domain
         to: ["sidqi.ayman.96@gmail.com"],
         subject: `New Contact Form Submission from ${name}`,
         text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,

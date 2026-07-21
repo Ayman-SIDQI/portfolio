@@ -2,7 +2,7 @@
 
 import { useRef, Suspense, useEffect, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls, Environment, Float, useGLTF, useAnimations, Billboard, useFBX } from "@react-three/drei";
+import { OrbitControls, Environment, Float, useGLTF, useAnimations, Billboard, useFBX, Loader } from "@react-three/drei";
 import { EffectComposer, Noise } from "@react-three/postprocessing";
 import { BlendFunction } from "postprocessing";
 import * as THREE from "three";
@@ -161,33 +161,36 @@ function SectionTitles({ role }: { role: Role }) {
 
 export default function Scene({ role }: { role: Role }) {
   return (
-    <div className="w-full h-full absolute inset-0 -z-10">
-      <Canvas camera={{ position: [0, 0, 5], fov: 45 }} dpr={[1, 1.5]}>
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[10, 10, 5]} intensity={1} />
+    <>
+      <div className="w-full h-full absolute inset-0 -z-10">
+        <Canvas camera={{ position: [0, 0, 5], fov: 45 }} dpr={[1, 1.5]}>
+          <ambientLight intensity={0.5} />
+          <directionalLight position={[10, 10, 5]} intensity={1} />
 
-        {/* Camera Rig to smoothly transition between your placeholders */}
-        <CameraRig role={role} />
+          {/* Camera Rig to smoothly transition between your placeholders */}
+          <CameraRig role={role} />
 
-        {/* Suspense is required when using useGLTF so React can wait for it to load */}
-        <Suspense fallback={null}>
-          <AnimatedShape role={role} />
-          <SectionTitles role={role} />
-        </Suspense>
+          {/* Suspense is required when using useGLTF so React can wait for it to load */}
+          <Suspense fallback={null}>
+            <AnimatedShape role={role} />
+            <SectionTitles role={role} />
+          </Suspense>
 
-        {/* Dithering/Noise effect for the enemy section */}
-        {role === 'foe' && (
-          <EffectComposer>
-            <Noise premultiply blendFunction={BlendFunction.ADD} opacity={0.4} />
-          </EffectComposer>
-        )}
-        
-        <Environment preset="city" />
-        {/* I commented out OrbitControls so it stops spinning and fighting with your custom camera positions. 
-            If you still want the user to be able to pan around slightly, you can re-enable it 
-            but make sure `autoRotate={false}` and set the `target` programmatically. */}
-        {/* <OrbitControls enableZoom={false} enablePan={false} /> */}
-      </Canvas>
-    </div>
+          {/* Dithering/Noise effect for the enemy section */}
+          {role === 'foe' && (
+            <EffectComposer>
+              <Noise premultiply blendFunction={BlendFunction.ADD} opacity={0.4} />
+            </EffectComposer>
+          )}
+          
+          <Environment preset="city" />
+          {/* I commented out OrbitControls so it stops spinning and fighting with your custom camera positions. 
+              If you still want the user to be able to pan around slightly, you can re-enable it 
+              but make sure `autoRotate={false}` and set the `target` programmatically. */}
+          {/* <OrbitControls enableZoom={false} enablePan={false} /> */}
+        </Canvas>
+      </div>
+      <Loader />
+    </>
   );
 }
