@@ -190,7 +190,7 @@ export default function Scene({ role }: { role: Role }) {
           {/* <OrbitControls enableZoom={false} enablePan={false} /> */}
         </Canvas>
       </div>
-      <Loader />
+      <Loader containerStyles={{ background: 'transparent' }} />
     </>
   );
 }
