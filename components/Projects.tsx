@@ -135,22 +135,22 @@ function TiltCard({ project, idx, role }: { project: typeof PORTFOLIO_ITEMS[0], 
       />
       
       <div 
-        className={`relative h-full bg-black/60 backdrop-blur-xl p-8 rounded-2xl flex flex-col border border-white/5 transition-colors ${hoverBorderColor}`}
+        className={`relative h-full bg-black/60 backdrop-blur-xl p-6 sm:p-8 rounded-2xl flex flex-col border border-white/5 transition-colors ${hoverBorderColor}`}
         style={{ transform: "translateZ(30px)" }}
       >
         <span className={`text-xs uppercase tracking-widest font-bold mb-2 transition-colors ${hoverColor}`}>
           {project.category}
         </span>
-        <h3 className={`text-2xl font-semibold mb-4 text-white transition-colors ${hoverColor}`}>
+        <h3 className={`text-xl sm:text-2xl font-semibold mb-3 sm:mb-4 text-white transition-colors ${hoverColor}`}>
           {project.title}
         </h3>
-        <p className="text-zinc-400 mb-8 flex-grow leading-relaxed">
+        <p className="text-zinc-400 text-sm sm:text-base mb-6 sm:mb-8 flex-grow leading-relaxed">
           {description}
         </p>
         
-        <div className="flex flex-wrap gap-2 mb-8">
+        <div className="flex flex-wrap gap-2 mb-6 sm:mb-8">
           {project.tags.map((tag, tIdx) => (
-            <span key={tIdx} className={`px-3 py-1 text-xs font-medium rounded-full border ${tagColor}`}>
+            <span key={tIdx} className={`px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-full border ${tagColor}`}>
               {tag}
             </span>
           ))}
@@ -159,12 +159,12 @@ function TiltCard({ project, idx, role }: { project: typeof PORTFOLIO_ITEMS[0], 
         <div className="flex gap-4 items-center">
           {project.link && project.link !== "#" && (
             <a href={project.link} target="_blank" rel="noopener noreferrer" className={`p-2 bg-white/10 rounded-full transition-colors text-white ${iconHoverColor}`}>
-              <ExternalLink size={20} />
+              <ExternalLink size={18} />
             </a>
           )}
           {project.github && project.github !== "#" && (
             <a href={project.github} target="_blank" rel="noopener noreferrer" className={`p-2 bg-white/10 rounded-full transition-colors text-white ${iconHoverColor}`}>
-              <Code size={20} />
+              <Code size={18} />
             </a>
           )}
         </div>
@@ -186,18 +186,18 @@ export default function Projects({ role }: { role: Role }) {
   const titleColor = role === 'foe' ? "from-red-500 to-red-500/50" : role === 'employer' ? "from-[#ecc7ae] to-[#ecc7ae]/50" : "from-white to-white/50";
 
   return (
-    <section className="py-32 px-6 md:px-12 max-w-6xl mx-auto relative z-10" id="projects">
+    <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 max-w-6xl mx-auto relative z-10" id="projects">
       <motion.div
         initial={{ opacity: 0, y: 50 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-100px" }}
         transition={{ duration: 0.8 }}
       >
-        <h2 className={`text-4xl md:text-5xl font-bold mb-16 text-transparent bg-clip-text bg-gradient-to-r ${titleColor} uppercase tracking-widest text-center md:text-left`}>
+        <h2 className={`text-3xl sm:text-4xl md:text-5xl font-bold mb-10 sm:mb-16 text-transparent bg-clip-text bg-gradient-to-r ${titleColor} uppercase tracking-widest text-center md:text-left`}>
           {getSectionTitle()}
         </h2>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style={{ perspective: "1000px" }}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8" style={{ perspective: "1000px" }}>
           {PORTFOLIO_ITEMS.map((project, idx) => (
             <TiltCard key={idx} project={project} idx={idx} role={role} />
           ))}

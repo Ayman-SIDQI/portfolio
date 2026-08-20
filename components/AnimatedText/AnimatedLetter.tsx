@@ -1,11 +1,13 @@
-import React, { useRef, useMemo, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text3D, Center } from '@react-three/drei';
+import { useFont } from '@react-three/drei';
 import * as THREE from 'three';
+import { TextGeometry } from 'three-stdlib';
 import { VectorSpring, QuaternionSpring, Spring } from '../../utils/spring';
 import type { Font } from 'three-stdlib';
 
 export interface AnimatedLetterProps {
+  id: string;
   char: string;
   targetPos: THREE.Vector3;
   font: string; // The URL to the JSON font file
@@ -14,12 +16,66 @@ export interface AnimatedLetterProps {
   color?: string;
   isExiting?: boolean;
   delay?: number;
-  onExitComplete?: () => void;
+  onExitComplete?: (id: string) => void;
   swirlStrength?: number;
   randomness?: number;
 }
 
-export function AnimatedLetter({
+/**
+ * Extruded glyph geometry is expensive to build (shape triangulation + bevelling),
+ * and titles cycle every few seconds through a small alphabet. Caching by glyph
+ * means each character is triangulated once for the lifetime of the page instead
+ * of once per letter per title change.
+ */
+const geometryCache = new Map<string, THREE.BufferGeometry>();
+
+function getLetterGeometry(font: Font, fontUrl: string, char: string, size: number, depth: number) {
+  const key = `${fontUrl}|${char}|${size}|${depth}`;
+  let geometry = geometryCache.get(key);
+
+  if (!geometry) {
+    geometry = new TextGeometry(char, {
+      font: font as never,
+      size,
+      depth,
+      height: depth,
+      curveSegments: 4,
+      bevelEnabled: true,
+      bevelThickness: size * 0.02,
+      bevelSize: size * 0.02,
+      bevelOffset: 0,
+      bevelSegments: 2,
+    } as never);
+    // Bake the centering in so rotations happen around the glyph's centre without
+    // needing a <Center> wrapper measuring bounds on every render.
+    geometry.center();
+    geometryCache.set(key, geometry);
+  }
+
+  return geometry;
+}
+
+/** One material per colour, shared by every letter, so the letters can batch. */
+const materialCache = new Map<string, THREE.MeshStandardMaterial>();
+
+function getLetterMaterial(color: string) {
+  let material = materialCache.get(color);
+
+  if (!material) {
+    material = new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.2,
+      metalness: 0.8,
+      envMapIntensity: 2,
+    });
+    materialCache.set(color, material);
+  }
+
+  return material;
+}
+
+function AnimatedLetterImpl({
+  id,
   char,
   targetPos,
   font,
@@ -29,15 +85,14 @@ export function AnimatedLetter({
   isExiting = false,
   delay = 0,
   onExitComplete,
-  swirlStrength = 1,
   randomness = 1,
 }: AnimatedLetterProps) {
   const groupRef = useRef<THREE.Group>(null);
-  
-  // Seed random values based on the character and its target position 
-  // so it's somewhat deterministic but looks random
-  const seed = useMemo(() => Math.random(), []);
-  
+
+  const loadedFont = useFont(font) as Font;
+  const geometry = getLetterGeometry(loadedFont, font, char, size, depth);
+  const material = getLetterMaterial(color);
+
   // Physics springs
   const [posSpring] = useState(() => {
     // Start from a random position
@@ -68,7 +123,10 @@ export function AnimatedLetter({
   // Track time for delay and idle animations
   const timeRef = useRef(0);
   const mountedTime = useRef(performance.now());
-  
+  // Once every spring has settled there is nothing left to integrate, so the
+  // letter drops out of the per-frame work until its target changes again.
+  const atRestRef = useRef(false);
+
   // Update targets if isExiting changes
   useEffect(() => {
     if (isExiting) {
@@ -77,7 +135,7 @@ export function AnimatedLetter({
         targetPos.y + (Math.random() - 0.5) * 5,
         targetPos.z + 5
       ));
-      
+
       const exitRot = new THREE.Quaternion().setFromEuler(
         new THREE.Euler(
           Math.random() * Math.PI,
@@ -92,20 +150,21 @@ export function AnimatedLetter({
       rotSpring.setTarget(new THREE.Quaternion());
       scaleSpring.setTarget(1);
     }
+
+    atRestRef.current = false;
   }, [isExiting, targetPos, posSpring, rotSpring, scaleSpring]);
 
   useFrame((state, delta) => {
-    if (!groupRef.current) return;
-    
+    if (!groupRef.current || atRestRef.current) return;
+
     // Handle delay
     const now = performance.now();
     const elapsed = (now - mountedTime.current) / 1000;
     if (elapsed < delay && !isExiting) {
-      return; 
+      return;
     }
 
     timeRef.current += delta;
-    const t = timeRef.current;
 
     // Update springs
     const p = posSpring.update(delta);
@@ -114,42 +173,35 @@ export function AnimatedLetter({
 
     // No idle floating, breathing, or swirling as requested
     groupRef.current.position.set(p.x, p.y, p.z);
-    
+
     // Apply rotation spring
     groupRef.current.quaternion.copy(r);
-    
+
     groupRef.current.scale.setScalar(s);
 
     // Check if exit is complete
-    if (isExiting && s < 0.01 && onExitComplete) {
-      onExitComplete();
+    if (isExiting) {
+      if (s < 0.01 && onExitComplete) {
+        atRestRef.current = true;
+        onExitComplete(id);
+      }
+      return;
+    }
+
+    if (posSpring.isAtRest && rotSpring.isAtRest && scaleSpring.isAtRest) {
+      // Snap exactly onto the target and stop ticking this letter.
+      groupRef.current.position.copy(posSpring.target);
+      groupRef.current.quaternion.copy(rotSpring.target);
+      groupRef.current.scale.setScalar(scaleSpring.target);
+      atRestRef.current = true;
     }
   });
 
-  return (
-    <group ref={groupRef}>
-      {/* We center the text geometry so rotations happen around its center */}
-      <Center>
-        <Text3D
-          font={font}
-          size={size}
-          height={depth}
-          curveSegments={4}
-          bevelEnabled
-          bevelThickness={size * 0.02}
-          bevelSize={size * 0.02}
-          bevelOffset={0}
-          bevelSegments={2}
-        >
-          {char}
-          <meshStandardMaterial 
-            color={color} 
-            roughness={0.2} 
-            metalness={0.8}
-            envMapIntensity={2} 
-          />
-        </Text3D>
-      </Center>
-    </group>
-  );
+  return <group ref={groupRef}><mesh geometry={geometry} material={material} /></group>;
 }
+
+/**
+ * Letters are re-rendered as a set whenever any single letter finishes exiting,
+ * so memoising keeps a title change from reconciling every glyph N times over.
+ */
+export const AnimatedLetter = React.memo(AnimatedLetterImpl);

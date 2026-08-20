@@ -49,7 +49,7 @@ const AudioPlayer = forwardRef<AudioPlayerRef, {}>((props, ref) => {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
             onClick={toggleMute}
-            className="fixed bottom-6 right-6 z-50 p-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20 transition-colors shadow-lg group"
+            className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 p-2.5 sm:p-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20 transition-colors shadow-lg group"
             aria-label={isMuted ? "Unmute soundtrack" : "Mute soundtrack"}
           >
             {isMuted ? (

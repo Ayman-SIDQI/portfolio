@@ -28,23 +28,23 @@ export default function Contact() {
   };
 
   return (
-    <section className="py-32 px-6 md:px-12 max-w-4xl mx-auto relative z-10" id="contact">
+    <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 max-w-4xl mx-auto relative z-10" id="contact">
       <motion.div
         initial={{ opacity: 0, y: 50 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-100px" }}
         transition={{ duration: 0.8 }}
-        className="bg-black/40 backdrop-blur-2xl p-8 md:p-12 rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden"
+        className="bg-black/40 backdrop-blur-2xl p-5 sm:p-8 md:p-12 rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -z-10 translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-rose-500/10 rounded-full blur-3xl -z-10 -translate-x-1/2 translate-y-1/2" />
         
-        <div className="text-center mb-12">
-          <Mail className="mx-auto text-white/50 mb-6" size={48} />
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-white uppercase tracking-widest">
+        <div className="text-center mb-8 sm:mb-12">
+          <Mail className="mx-auto text-white/50 mb-4 sm:mb-6 w-10 h-10 sm:w-12 sm:h-12" />
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4 text-white uppercase tracking-widest">
             Get In Touch
           </h2>
-          <p className="text-zinc-400 text-lg">
+          <p className="text-zinc-400 text-base sm:text-lg">
             Have a project in mind? Let's build something extraordinary together.
           </p>
         </div>

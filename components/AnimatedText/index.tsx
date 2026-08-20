@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useFont } from '@react-three/drei';
 import * as THREE from 'three';
 import { AnimatedLetter } from './AnimatedLetter';
@@ -60,9 +60,17 @@ function AnimatedTextInner({
         const matchIdx = unusedPrev.findIndex(p => p.char === layoutChar.char && !p.isExiting);
         
         let id: string;
+        let targetPos: THREE.Vector3 | undefined;
         if (matchIdx !== -1) {
           // Reuse the existing letter!
-          id = unusedPrev[matchIdx].id;
+          const reused = unusedPrev[matchIdx];
+          id = reused.id;
+          // Keep the very same Vector3 instance when the glyph isn't actually
+          // moving, so the letter's props stay referentially equal and it neither
+          // re-renders nor gets kicked back out of its resting state.
+          if (reused.targetPos.x === layoutChar.x && reused.targetPos.y === layoutChar.y) {
+            targetPos = reused.targetPos;
+          }
           unusedPrev.splice(matchIdx, 1); // Remove from unused pool
         } else {
           // Create a new letter
@@ -72,31 +80,33 @@ function AnimatedTextInner({
         nextLetters.push({
           id,
           char: layoutChar.char,
-          targetPos: new THREE.Vector3(layoutChar.x, layoutChar.y, 0),
+          targetPos: targetPos ?? new THREE.Vector3(layoutChar.x, layoutChar.y, 0),
           isExiting: false,
         });
       });
       
       // 3. Any previous letters that weren't reused get marked to fly away
-      const exitingLetters = unusedPrev.map(p => ({
-        ...p,
-        isExiting: true,
-      }));
+      const exitingLetters = unusedPrev.map(p => (
+        p.isExiting ? p : { ...p, isExiting: true }
+      ));
       
       return [...nextLetters, ...exitingLetters];
     });
   }, [text, loadedFont, size, letterSpacing, lineHeight]);
 
-  const handleExitComplete = (id: string) => {
+  // Stable identity: a letter finishing its exit must not invalidate the props of
+  // every other letter still on screen.
+  const handleExitComplete = useCallback((id: string) => {
     // Remove the letter completely from the React tree once its animation finishes
     setActiveLetters(prev => prev.filter(p => p.id !== id));
-  };
+  }, []);
 
   return (
     <group>
       {activeLetters.map((item, i) => (
         <AnimatedLetter
           key={item.id}
+          id={item.id}
           char={item.char}
           targetPos={item.targetPos}
           font={font}
@@ -106,7 +116,7 @@ function AnimatedTextInner({
           isExiting={item.isExiting}
           // Delay only affects new components (based on mount time)
           delay={item.isExiting ? 0 : i * (0.05 / animationSpeed)} 
-          onExitComplete={() => handleExitComplete(item.id)}
+          onExitComplete={handleExitComplete}
           swirlStrength={swirlStrength}
           randomness={randomness}
         />

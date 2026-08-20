@@ -1,9 +1,18 @@
 /**
  * Simple, high-performance spring physics calculator for Three.js animations.
  * Avoids heavy React-spring allocations by running raw math per-frame.
+ *
+ * These springs run inside useFrame for every animated letter on screen, so the
+ * update() methods must not allocate. The module-level scratch objects below are
+ * reused across every instance — safe because updates are strictly sequential on
+ * the main thread.
  */
 
 import * as THREE from 'three';
+
+// Below these thresholds a spring is visually at rest and can stop being ticked.
+const REST_DISPLACEMENT = 0.001;
+const REST_VELOCITY = 0.001;
 
 export class Spring {
   target: number;
@@ -25,15 +34,22 @@ export class Spring {
   update(dt: number) {
     // Prevent huge dt jumps from exploding the physics
     const safeDt = Math.min(dt, 0.1);
-    
+
     const force = -this.stiffness * (this.current - this.target);
     const dampingForce = -this.damping * this.velocity;
     const acceleration = (force + dampingForce) / this.mass;
-    
+
     this.velocity += acceleration * safeDt;
     this.current += this.velocity * safeDt;
-    
+
     return this.current;
+  }
+
+  get isAtRest() {
+    return (
+      Math.abs(this.current - this.target) < REST_DISPLACEMENT &&
+      Math.abs(this.velocity) < REST_VELOCITY
+    );
   }
 
   setTarget(target: number) {
@@ -63,7 +79,7 @@ export class VectorSpring {
 
   update(dt: number) {
     const safeDt = Math.min(dt, 0.1);
-    
+
     // F = -k(x - target) - c(v)
     const forceX = -this.stiffness * (this.current.x - this.target.x);
     const forceY = -this.stiffness * (this.current.y - this.target.y);
@@ -78,14 +94,28 @@ export class VectorSpring {
     this.velocity.z += ((forceZ + dampZ) / this.mass) * safeDt;
 
     this.current.addScaledVector(this.velocity, safeDt);
-    
+
     return this.current;
+  }
+
+  get isAtRest() {
+    return (
+      this.current.distanceToSquared(this.target) < REST_DISPLACEMENT * REST_DISPLACEMENT &&
+      this.velocity.lengthSq() < REST_VELOCITY * REST_VELOCITY
+    );
   }
 
   setTarget(target: THREE.Vector3) {
     this.target.copy(target);
   }
 }
+
+// Scratch objects for QuaternionSpring.update — see note at top of file.
+const _delta = new THREE.Quaternion();
+const _inverse = new THREE.Quaternion();
+const _axis = new THREE.Vector3();
+const _stepAxis = new THREE.Vector3();
+const _step = new THREE.Quaternion();
 
 /**
  * Quaternion version for smooth rotations
@@ -109,28 +139,26 @@ export class QuaternionSpring {
 
   update(dt: number) {
     const safeDt = Math.min(dt, 0.1);
-    
-    // Quaternion spring math is complex, we'll use a simpler approach:
-    // slerp towards target, with standard spring on the 't' factor.
-    // Actually, an axis-angle difference is better for angular velocity:
-    const delta = this.target.clone().multiply(this.current.clone().invert());
-    
-    // convert delta to axis-angle to get rotational error
-    const axis = new THREE.Vector3(delta.x, delta.y, delta.z);
-    let angle = 2 * Math.acos(Math.max(-1, Math.min(1, delta.w)));
-    
+
+    // Axis-angle difference between current and target gives the rotational error
+    _inverse.copy(this.current).invert();
+    _delta.copy(this.target).multiply(_inverse);
+
+    _axis.set(_delta.x, _delta.y, _delta.z);
+    let angle = 2 * Math.acos(Math.max(-1, Math.min(1, _delta.w)));
+
     // keep angle between -PI and PI
     if (angle > Math.PI) {
         angle -= 2 * Math.PI;
     }
-    
+
     // if angle is very small, avoid axis normalization issues
     if (Math.abs(angle) > 0.0001) {
-        axis.normalize();
-        
-        const forceX = this.stiffness * (axis.x * angle) - this.damping * this.velocity.x;
-        const forceY = this.stiffness * (axis.y * angle) - this.damping * this.velocity.y;
-        const forceZ = this.stiffness * (axis.z * angle) - this.damping * this.velocity.z;
+        _axis.normalize();
+
+        const forceX = this.stiffness * (_axis.x * angle) - this.damping * this.velocity.x;
+        const forceY = this.stiffness * (_axis.y * angle) - this.damping * this.velocity.y;
+        const forceZ = this.stiffness * (_axis.z * angle) - this.damping * this.velocity.z;
 
         this.velocity.x += (forceX / this.mass) * safeDt;
         this.velocity.y += (forceY / this.mass) * safeDt;
@@ -144,12 +172,20 @@ export class QuaternionSpring {
 
     const length = this.velocity.length();
     if (length > 0.0001) {
-        const stepQ = new THREE.Quaternion().setFromAxisAngle(this.velocity.clone().normalize(), length * safeDt);
-        this.current.premultiply(stepQ);
+        _stepAxis.copy(this.velocity).divideScalar(length);
+        _step.setFromAxisAngle(_stepAxis, length * safeDt);
+        this.current.premultiply(_step);
         this.current.normalize(); // ensure it remains a valid rotation
     }
 
     return this.current;
+  }
+
+  get isAtRest() {
+    return (
+      Math.abs(this.current.dot(this.target)) > 1 - REST_DISPLACEMENT &&
+      this.velocity.lengthSq() < REST_VELOCITY * REST_VELOCITY
+    );
   }
 
   setTarget(target: THREE.Quaternion) {

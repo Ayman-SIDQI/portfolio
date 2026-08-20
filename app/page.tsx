@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, MouseEvent, useRef } from "react";
-import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import Intro from "@/components/Intro";
 import Scene from "@/components/Scene";
 import Projects from "@/components/Projects";
 import Contact from "@/components/Contact";
 import AudioPlayer, { AudioPlayerRef } from "@/components/AudioPlayer";
 import SteamWidget from "@/components/SteamWidget";
-import { ArrowDown, Music, Quote } from "lucide-react";
+import { ArrowDown, Quote } from "lucide-react";
 
 type Role = 'friend' | 'foe' | 'employer';
 
@@ -16,6 +17,12 @@ export default function Home() {
   const [introCompleted, setIntroCompleted] = useState(false);
   const [role, setRole] = useState<Role>('friend');
   const mouseXPct = useMotionValue(50); // percentage
+  // Smoothing lives here rather than in a CSS transition: the split is driven by
+  // transforms, and a `transition-all` on a JS-updated property fights the spring
+  // and re-runs on every property, not just the one that moved.
+  const smoothXPct = useSpring(mouseXPct, { stiffness: 400, damping: 40, mass: 0.2 });
+  const leftScaleX = useTransform(smoothXPct, (v) => v / 100);
+  const rightScaleX = useTransform(smoothXPct, (v) => (100 - v) / 100);
   
   const audioRef = useRef<AudioPlayerRef>(null);
 
@@ -29,6 +36,12 @@ export default function Home() {
   const handleMouseMove = (e: MouseEvent) => {
     if (!introCompleted) return;
     const xPct = (e.clientX / window.innerWidth) * 100;
+    mouseXPct.set(xPct);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!introCompleted || !e.touches[0]) return;
+    const xPct = (e.touches[0].clientX / window.innerWidth) * 100;
     mouseXPct.set(xPct);
   };
 
@@ -62,6 +75,7 @@ export default function Home() {
   return (
     <main 
       onMouseMove={handleMouseMove}
+      onTouchMove={handleTouchMove}
       className="min-h-screen text-white selection:bg-indigo-500/30 font-sans overflow-x-hidden relative"
     >
       <AudioPlayer ref={audioRef} />
@@ -71,7 +85,7 @@ export default function Home() {
         className="absolute inset-y-0 left-0 pointer-events-none select-none"
         style={{
           zIndex: -11,
-          width: "clamp(220px, 28vw, 420px)",
+          width: "clamp(140px, 28vw, 420px)",
           backgroundColor: "#000000",
           backgroundImage: "url('/zellige.svg')",
           backgroundSize: "200px 100px", // tile scale — smaller = denser pattern
@@ -86,11 +100,16 @@ export default function Home() {
         style={{ zIndex: -10 }}
         aria-hidden="true"
       >
-        <img
+        <Image
           src="/keep_moving.png"
           alt=""
+          width={1122}
+          height={1392}
+          sizes="(max-width: 500px) 140px, 420px"
+          priority
           style={{
-            width: "clamp(220px, 28vw, 420px)",
+            width: "clamp(140px, 28vw, 420px)",
+            height: "auto",
             // opacity: 0.25,
             filter: "grayscale(30%)",
           }}
@@ -98,14 +117,14 @@ export default function Home() {
       </div>
 
       {/* Split Background Layers */}
-      <div className="absolute inset-0 pointer-events-none -z-20 flex">
+      <div className="absolute inset-0 pointer-events-none -z-20 overflow-hidden">
         <motion.div 
-          className="h-full bg-black transition-all duration-75 ease-out"
-          style={{ width: useTransform(mouseXPct, v => `${v}%`) }}
+          className="absolute inset-y-0 left-0 w-full origin-left bg-black will-change-transform"
+          style={{ scaleX: leftScaleX }}
         />
         <motion.div 
-          className="h-full bg-gradient-to-r from-[#ecc7ae] to-[#494128] transition-all duration-75 ease-out"
-          style={{ width: useTransform(mouseXPct, v => `${100 - v}%`) }}
+          className="absolute inset-y-0 right-0 w-full origin-right bg-gradient-to-r from-[#ecc7ae] to-[#494128] will-change-transform"
+          style={{ scaleX: rightScaleX }}
         />
       </div>
 
@@ -129,8 +148,6 @@ export default function Home() {
             {introCompleted && <Scene role={role} />}
           </div>
 
-
-
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -143,29 +160,25 @@ export default function Home() {
 
         {/* Friend-Only Bento Box Section */}
         {role === 'friend' && (
-          <section className="relative z-10 py-24 px-6 max-w-5xl mx-auto">
+          <section className="relative z-10 py-12 md:py-24 px-4 sm:px-6 max-w-5xl mx-auto">
             <motion.div
               initial={{ opacity: 0, y: 50 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-100px" }}
               transition={{ duration: 0.8 }}
             >
-              <h2 className="text-3xl md:text-4xl font-bold mb-8 text-white tracking-widest text-center">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-6 sm:mb-8 text-white tracking-widest text-center">
                 Personal Space
               </h2>
               
               {/* Bento Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[minmax(250px,auto)]">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 auto-rows-[minmax(220px,auto)]">
                 
-                {/* Photography Widget (Spans 2 columns) */}
-                <div className="md:col-span-2 row-span-1 md:row-span-2 bg-white/5 border border-white/10 rounded-3xl overflow-hidden relative group backdrop-blur-md p-8 flex flex-col">
-                  <h3 className="text-xl font-bold text-white/50 uppercase tracking-widest mb-4">Photography</h3>
-                  <div className="flex-1 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center relative overflow-hidden">
-                    {/* <p className="text-zinc-500 z-10 text-center px-4">
-                      Drop your favorite picture in <code className="text-indigo-400">/public/photo.jpg</code>
-                    </p> */}
-                    {/* Uncomment when photo is added */}
-                    <img src="/photo.JPG" alt="ChefChaouen" className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                {/* Photography Widget (Spans 2 columns on desktop) */}
+                <div className="md:col-span-2 row-span-1 md:row-span-2 bg-white/5 border border-white/10 rounded-2xl sm:rounded-3xl overflow-hidden relative group backdrop-blur-md p-5 sm:p-8 flex flex-col min-h-[260px] md:min-h-0">
+                  <h3 className="text-lg sm:text-xl font-bold text-white/50 uppercase tracking-widest mb-4">Photography</h3>
+                  <div className="flex-1 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center relative overflow-hidden min-h-[180px]">
+                    <Image src="/photo.JPG" alt="ChefChaouen" fill sizes="(max-width: 768px) 100vw, 640px" className="object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
                   </div>
                 </div>
 
@@ -173,18 +186,18 @@ export default function Home() {
                 <SteamWidget />
 
                 {/* Quote Board Widget */}
-                <div className="bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-white/10 rounded-3xl p-8 backdrop-blur-md flex flex-col relative overflow-hidden group">
-                  <Quote size={120} className="absolute -top-6 -right-6 text-white/5 rotate-12 transition-transform duration-500 group-hover:scale-110" />
+                <div className="bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-white/10 rounded-2xl sm:rounded-3xl p-5 sm:p-8 backdrop-blur-md flex flex-col relative overflow-hidden group">
+                  <Quote size={100} className="absolute -top-4 -right-4 text-white/5 rotate-12 transition-transform duration-500 group-hover:scale-110" />
                   
                   <div className="flex items-center gap-3 mb-4">
                     <span className="text-xs font-bold tracking-widest uppercase text-white/50">Fav Quote </span>
                   </div>
                   
                   <div className="flex-1 flex flex-col justify-center">
-                    <p className="text-lg md:text-xl text-white font-medium italic leading-relaxed relative z-10">
+                    <p className="text-base sm:text-lg md:text-xl text-white font-medium italic leading-relaxed relative z-10">
                       "If you have Socialism without Capitalism, it becomes Communism. If you have Capitalism without Socialism, it becomes Fascism."
                     </p>
-                    <p className="text-zinc-500 mt-4 text-sm font-bold uppercase tracking-wider relative z-10">— CHkon 3rf</p>
+                    <p className="text-zinc-500 mt-4 text-xs sm:text-sm font-bold uppercase tracking-wider relative z-10">— CHkon 3rf</p>
                   </div>
                 </div>
 

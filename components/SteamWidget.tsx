@@ -37,8 +37,8 @@ export default function SteamWidget() {
   const progressBar = "█".repeat(blocks) + "░".repeat(empty);
 
   return (
-    <div className="bg-black/60 border border-white/10 rounded-3xl p-8 backdrop-blur-md flex flex-col justify-between h-full">
-      <div className="flex items-center gap-3 mb-6">
+    <div className="bg-black/60 border border-white/10 rounded-2xl sm:rounded-3xl p-5 sm:p-8 backdrop-blur-md flex flex-col justify-between h-full min-h-[220px]">
+      <div className="flex items-center gap-3 mb-4 sm:mb-6">
         <div className="w-8 h-8 rounded-full bg-indigo-500/20 flex items-center justify-center">
           <Music size={16} className="text-indigo-400" />
         </div>
@@ -55,10 +55,10 @@ export default function SteamWidget() {
           </div>
         ) : (
           <>
-            <h4 className="text-2xl font-bold text-white mb-2 truncate" title={data?.gameName}>
+            <h4 className="text-xl sm:text-2xl font-bold text-white mb-2 truncate" title={data?.gameName}>
               {data?.gameName || "Unknown Game"}
             </h4>
-            <p className="text-sm text-zinc-400 mb-6 font-mono">
+            <p className="text-xs sm:text-sm text-zinc-400 mb-4 sm:mb-6 font-mono">
               {data?.playtimeHours || 0} hours playtime
             </p>
           </>
@@ -70,7 +70,7 @@ export default function SteamWidget() {
             <span>PROGRESS</span>
             <span>{loading ? "--" : `${progressPercent}%`}</span>
           </div>
-          <div className="text-indigo-400/80 font-mono text-sm tracking-widest overflow-hidden whitespace-nowrap">
+          <div className="text-indigo-400/80 font-mono text-xs sm:text-sm tracking-widest overflow-hidden whitespace-nowrap">
             {loading ? "░░░░░░░░░░" : progressBar}
           </div>
         </div>
