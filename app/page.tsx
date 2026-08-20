@@ -9,7 +9,7 @@ import Projects from "@/components/Projects";
 import Contact from "@/components/Contact";
 import AudioPlayer, { AudioPlayerRef } from "@/components/AudioPlayer";
 import SteamWidget from "@/components/SteamWidget";
-import { ArrowDown, Quote } from "lucide-react";
+import { ArrowDown, Camera, Quote } from "lucide-react";
 
 type Role = 'friend' | 'foe' | 'employer';
 
@@ -80,9 +80,11 @@ export default function Home() {
     >
       <AudioPlayer ref={audioRef} />
 
-      {/* Full-height zellige-pattern backing so the watermark's black never runs out on scroll */}
+      {/* Full-height zellige-pattern backing so the watermark's black never runs out on scroll.
+          Hidden below md: at phone widths this clamps to 140px — over a third of the
+          screen — and reads as a black stripe under the text rather than a margin. */}
       <div
-        className="absolute inset-y-0 left-0 pointer-events-none select-none"
+        className="absolute inset-y-0 left-0 pointer-events-none select-none max-md:hidden"
         style={{
           zIndex: -11,
           width: "clamp(140px, 28vw, 420px)",
@@ -100,16 +102,21 @@ export default function Home() {
         style={{ zIndex: -10 }}
         aria-hidden="true"
       >
+        {/* Width is set by class rather than by the style prop so it can vary per
+            breakpoint — the base value is the same clamp as before, so md+ is
+            untouched. On phones the mark goes bigger (otherwise the face and the
+            lettering are unreadable) and is masked out from the bottom-left
+            corner, so it dissolves into the page instead of ending in the hard
+            rectangle edge that the zellige band used to have to hide. */}
         <Image
           src="/keep_moving.png"
           alt=""
           width={1122}
           height={1392}
-          sizes="(max-width: 500px) 140px, 420px"
+          sizes="(max-width: 767px) 56vw, 420px"
           priority
+          className="h-auto w-[clamp(140px,28vw,420px)] max-md:w-[56vw] max-md:opacity-1 max-md:[mask-image:radial-gradient(125%_100%_at_0%_100%,#000_42%,transparent_88%)]"
           style={{
-            width: "clamp(140px, 28vw, 420px)",
-            height: "auto",
             // opacity: 0.25,
             filter: "grayscale(30%)",
           }}
@@ -142,7 +149,7 @@ export default function Home() {
         className={`relative ${introCompleted ? "pointer-events-auto" : "pointer-events-none h-screen overflow-hidden"}`}
       >
         {/* Hero Section with 3D Canvas */}
-        <section className="relative h-screen flex flex-col items-center justify-center">
+        <section className="relative h-screen max-md:h-[100svh] flex flex-col items-center justify-center">
           {/* The Scene component acts as a background */}
           <div className="absolute inset-0 z-0">
             {introCompleted && <Scene role={role} />}
@@ -177,8 +184,18 @@ export default function Home() {
                 {/* Photography Widget (Spans 2 columns on desktop) */}
                 <div className="md:col-span-2 row-span-1 md:row-span-2 bg-white/5 border border-white/10 rounded-2xl sm:rounded-3xl overflow-hidden relative group backdrop-blur-md p-5 sm:p-8 flex flex-col min-h-[260px] md:min-h-0">
                   <h3 className="text-lg sm:text-xl font-bold text-white/50 uppercase tracking-widest mb-4">Photography</h3>
-                  <div className="flex-1 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center relative overflow-hidden min-h-[180px]">
-                    <Image src="/photo.JPG" alt="ChefChaouen" fill sizes="(max-width: 768px) 100vw, 640px" className="object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                  {/* photo.JPG is a portrait shot (EXIF-rotated; the optimizer serves
+                      it 640x1140). The landscape frame is fine on desktop where the
+                      tile is two columns wide, but on a phone it cropped the alley
+                      down to a thin horizontal band. Below md it becomes a 4:5
+                      portrait frame instead, so the photo is shown as shot. */}
+                  <div className="flex-1 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center relative overflow-hidden min-h-[180px] max-md:flex-none max-md:w-full max-md:min-h-0 max-md:aspect-[4/5]">
+                    <Image src="/photo.JPG" alt="ChefChaouen" fill sizes="(max-width: 767px) 92vw, 640px" className="object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                    {/* Mobile-only caption: the frame is large enough here to carry one. */}
+                    <div className="hidden max-md:flex absolute inset-x-0 bottom-0 items-center gap-2 px-4 pb-4 pt-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
+                      <Camera size={14} className="text-white/70 shrink-0" />
+                      <span className="text-xs font-bold uppercase tracking-widest text-white/90">Chefchaouen</span>
+                    </div>
                   </div>
                 </div>
 
