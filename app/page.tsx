@@ -4,7 +4,13 @@ import { useState, MouseEvent, useRef } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import Intro from "@/components/Intro";
-import Scene from "@/components/Scene";
+import dynamic from "next/dynamic";
+
+const Scene = dynamic(() => import("@/components/Scene"), { ssr: false });
+
+function prepareScene(role: Role) {
+  void import("@/components/Scene").then(({ preloadScene }) => preloadScene(role));
+}
 import Projects from "@/components/Projects";
 import Contact from "@/components/Contact";
 import AudioPlayer, { AudioPlayerRef } from "@/components/AudioPlayer";
@@ -16,6 +22,12 @@ type Role = 'friend' | 'foe' | 'employer';
 export default function Home() {
   const [introCompleted, setIntroCompleted] = useState(false);
   const [role, setRole] = useState<Role>('friend');
+  const [preparedRole, setPreparedRole] = useState<Role | null>(null);
+
+  const handlePrepare = (nextRole: Role) => {
+    prepareScene(nextRole);
+    setPreparedRole(nextRole);
+  };
   const mouseXPct = useMotionValue(50); // percentage
   // Smoothing lives here rather than in a CSS transition: the split is driven by
   // transforms, and a `transition-all` on a JS-updated property fights the spring
@@ -27,6 +39,7 @@ export default function Home() {
   const audioRef = useRef<AudioPlayerRef>(null);
 
   const handleIntroComplete = (selectedRole: Role) => {
+    prepareScene(selectedRole);
     setRole(selectedRole);
     setIntroCompleted(true);
     // Play the soundtrack once the user interacts with the intro
@@ -44,33 +57,6 @@ export default function Home() {
     const xPct = (e.touches[0].clientX / window.innerWidth) * 100;
     mouseXPct.set(xPct);
   };
-
-  // Dynamic Hero Content based on role
-  const getHeroContent = () => {
-    switch (role) {
-      case 'foe':
-        return {
-          title: "Access Level: Hostile",
-          subtitle: "Deploying defenses... You shouldn't be here.",
-          titleColor: "text-red-500",
-        };
-      case 'employer':
-        return {
-          title: "Professional Engineer",
-          subtitle: "Delivering scalable, high-quality technical solutions.",
-          titleColor: "text-indigo-400",
-        };
-      case 'friend':
-      default:
-        return {
-          title: "Welcome, friend.",
-          subtitle: "Glad you're here. Let me show you what I've been doing recently.",
-          titleColor: "text-white",
-        };
-    }
-  };
-
-  const hero = getHeroContent();
 
   return (
     <main 
@@ -108,19 +94,18 @@ export default function Home() {
             lettering are unreadable) and is masked out from the bottom-left
             corner, so it dissolves into the page instead of ending in the hard
             rectangle edge that the zellige band used to have to hide. */}
-        <Image
+        {introCompleted && <Image
           src="/keep_moving.png"
           alt=""
           width={1122}
           height={1392}
           sizes="(max-width: 767px) 56vw, 420px"
-          priority
           className="h-auto w-[clamp(140px,28vw,420px)] max-md:w-[56vw] max-md:opacity-1 max-md:[mask-image:radial-gradient(125%_100%_at_0%_100%,#000_42%,transparent_88%)]"
           style={{
             // opacity: 0.25,
             filter: "grayscale(30%)",
           }}
-        />
+        />}
       </div>
 
       {/* Split Background Layers */}
@@ -137,7 +122,7 @@ export default function Home() {
 
       <AnimatePresence>
         {!introCompleted && (
-          <Intro key="intro" onComplete={handleIntroComplete} />
+          <Intro key="intro" onComplete={handleIntroComplete} onPrepare={handlePrepare} />
         )}
       </AnimatePresence>
 
@@ -145,14 +130,16 @@ export default function Home() {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: introCompleted ? 1 : 0 }}
-        transition={{ duration: 1, delay: 0.5 }}
+        transition={{ duration: 0.3 }}
         className={`relative ${introCompleted ? "pointer-events-auto" : "pointer-events-none h-screen overflow-hidden"}`}
       >
         {/* Hero Section with 3D Canvas */}
         <section className="relative h-screen max-md:h-[100svh] flex flex-col items-center justify-center">
           {/* The Scene component acts as a background */}
           <div className="absolute inset-0 z-0">
-            {introCompleted && <Scene role={role} />}
+            {(introCompleted || preparedRole) && (
+              <Scene role={introCompleted ? role : preparedRole!} running={introCompleted} />
+            )}
           </div>
 
           <motion.div 
@@ -200,7 +187,7 @@ export default function Home() {
                 </div>
 
                 {/* Now Playing Widget - Live Steam Data */}
-                <SteamWidget />
+                {introCompleted && <SteamWidget />}
 
                 {/* Quote Board Widget */}
                 <div className="bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-white/10 rounded-2xl sm:rounded-3xl p-5 sm:p-8 backdrop-blur-md flex flex-col relative overflow-hidden group">
@@ -212,7 +199,7 @@ export default function Home() {
                   
                   <div className="flex-1 flex flex-col justify-center">
                     <p className="text-base sm:text-lg md:text-xl text-white font-medium italic leading-relaxed relative z-10">
-                      "If you have Socialism without Capitalism, it becomes Communism. If you have Capitalism without Socialism, it becomes Fascism."
+                      &quot;If you have Socialism without Capitalism, it becomes Communism. If you have Capitalism without Socialism, it becomes Fascism.&quot;
                     </p>
                     <p className="text-zinc-500 mt-4 text-xs sm:text-sm font-bold uppercase tracking-wider relative z-10">— CHkon 3rf</p>
                   </div>

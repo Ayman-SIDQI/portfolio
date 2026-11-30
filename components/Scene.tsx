@@ -2,7 +2,7 @@
 
 import { useRef, Suspense, useEffect, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Float, useGLTF, useAnimations, Billboard, Loader } from "@react-three/drei";
+import { Environment, Float, useGLTF, useAnimations, Billboard, Loader, useEnvironment, useFont } from "@react-three/drei";
 import { EffectComposer, Noise } from "@react-three/postprocessing";
 import { BlendFunction } from "postprocessing";
 import * as THREE from "three";
@@ -11,10 +11,16 @@ import AnimatedText from "./AnimatedText";
 type Role = 'friend' | 'foe' | 'employer';
 
 const MODEL_URLS: Record<Role, string> = {
-  friend: 'model1/scene.gltf',
-  foe: 'model2/scene.gltf',
-  employer: 'model3/scene.gltf',
+  friend: '/models/friend.e61b9d939f17.glb',
+  foe: '/models/foe.5086ef354bc5.glb',
+  employer: '/models/employer.631edfe0009a.glb',
 };
+
+export function preloadScene(role: Role) {
+  useGLTF.preload(MODEL_URLS[role]);
+  useEnvironment.preload({ files: "/environments/city.7afe4c2f9700.hdr" });
+  useFont.preload("/fonts/helvetiker_bold.typeface.bd68159ee0b8.json");
+}
 
 function Model({ url }: { url: string }) {
   const { scene, animations } = useGLTF(url);
@@ -25,7 +31,9 @@ function Model({ url }: { url: string }) {
     // Play the first animation if it exists
     if (animations && animations.length > 0) {
       const actionName = animations[0].name;
-      actions[actionName]?.play();
+      const action = actions[actionName];
+      action?.play();
+      return () => { action?.stop(); };
     }
   }, [animations, actions]);
 
@@ -137,11 +145,6 @@ function SectionTitles({ role, paused }: { role: Role; paused: boolean }) {
   const { size } = useThree();
   const isMobile = size.width < 768;
 
-  // Reset to first title when switching tabs
-  useEffect(() => {
-    setIndex(0);
-  }, [role]);
-
   useEffect(() => {
     // No point cycling titles (and rebuilding letters) while the canvas isn't
     // being drawn — the swap would just queue up work for the next repaint.
@@ -170,11 +173,20 @@ function SectionTitles({ role, paused }: { role: Role; paused: boolean }) {
   );
 }
 
-export default function Scene({ role }: { role: Role }) {
+export default function Scene({ role, running = true }: { role: Role; running?: boolean }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   // The hero canvas sits behind a long scrolling page. Left on `always` it keeps
   // rendering a full PBR scene at 60fps while the user reads the sections below.
   const [isVisible, setIsVisible] = useState(true);
+  const [isDocumentVisible, setIsDocumentVisible] = useState(true);
+  const active = isVisible && isDocumentVisible;
+
+  useEffect(() => {
+    const update = () => setIsDocumentVisible(document.visibilityState === "visible");
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -194,7 +206,7 @@ export default function Scene({ role }: { role: Role }) {
         <Canvas
           camera={{ position: [0, 0, 5], fov: 45 }}
           dpr={[1, 1.5]}
-          frameloop={isVisible ? "always" : "never"}
+          frameloop={active ? (running ? "always" : "demand") : "never"}
           performance={{ min: 0.5 }}
         >
           <ambientLight intensity={0.5} />
@@ -206,7 +218,9 @@ export default function Scene({ role }: { role: Role }) {
           {/* Suspense is required when using useGLTF so React can wait for it to load */}
           <Suspense fallback={null}>
             <AnimatedShape role={role} />
-            <SectionTitles role={role} paused={!isVisible} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <SectionTitles key={role} role={role} paused={!active || !running} />
           </Suspense>
 
           {/* Dithering/Noise effect for the enemy section */}
@@ -216,14 +230,16 @@ export default function Scene({ role }: { role: Role }) {
             </EffectComposer>
           )}
           
-          <Environment preset="city" />
+          <Suspense fallback={null}>
+            <Environment files="/environments/city.7afe4c2f9700.hdr" />
+          </Suspense>
           {/* I commented out OrbitControls so it stops spinning and fighting with your custom camera positions. 
               If you still want the user to be able to pan around slightly, you can re-enable it 
               but make sure `autoRotate={false}` and set the `target` programmatically. */}
           {/* <OrbitControls enableZoom={false} enablePan={false} /> */}
         </Canvas>
       </div>
-      <Loader containerStyles={{ background: 'transparent' }} />
+      {running && <Loader containerStyles={{ background: 'transparent' }} />}
     </>
   );
 }

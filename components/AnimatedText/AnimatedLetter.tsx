@@ -121,8 +121,7 @@ function AnimatedLetterImpl({
   });
 
   // Track time for delay and idle animations
-  const timeRef = useRef(0);
-  const mountedTime = useRef(performance.now());
+  const elapsedTime = useRef(0);
   // Once every spring has settled there is nothing left to integrate, so the
   // letter drops out of the per-frame work until its target changes again.
   const atRestRef = useRef(false);
@@ -158,18 +157,17 @@ function AnimatedLetterImpl({
     if (!groupRef.current || atRestRef.current) return;
 
     // Handle delay
-    const now = performance.now();
-    const elapsed = (now - mountedTime.current) / 1000;
-    if (elapsed < delay && !isExiting) {
+    // Count rendered time so a hidden tab cannot consume the entrance delay.
+    const frameDelta = Math.min(delta, 0.05);
+    elapsedTime.current += frameDelta;
+    if (elapsedTime.current < delay && !isExiting) {
       return;
     }
 
-    timeRef.current += delta;
-
     // Update springs
-    const p = posSpring.update(delta);
-    const r = rotSpring.update(delta);
-    const s = scaleSpring.update(delta);
+    const p = posSpring.update(frameDelta);
+    const r = rotSpring.update(frameDelta);
+    const s = scaleSpring.update(frameDelta);
 
     // No idle floating, breathing, or swirling as requested
     groupRef.current.position.set(p.x, p.y, p.z);

@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useRef, useState, useEffect } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -8,7 +8,7 @@ export interface AudioPlayerRef {
   play: () => void;
 }
 
-const AudioPlayer = forwardRef<AudioPlayerRef, {}>((props, ref) => {
+const AudioPlayer = forwardRef<AudioPlayerRef>((props, ref) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -39,7 +39,8 @@ const AudioPlayer = forwardRef<AudioPlayerRef, {}>((props, ref) => {
       <audio 
         ref={audioRef} 
         src="/soundtrack.mp3" 
-        loop 
+        loop
+        preload="none"
       />
       
       <AnimatePresence>

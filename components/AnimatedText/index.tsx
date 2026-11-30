@@ -26,7 +26,7 @@ interface LetterItem {
   isExiting: boolean;
 }
 
-const DEFAULT_FONT = "https://threejs.org/examples/fonts/helvetiker_bold.typeface.json";
+const DEFAULT_FONT = "/fonts/helvetiker_bold.typeface.bd68159ee0b8.json";
 
 function AnimatedTextInner({
   text,
