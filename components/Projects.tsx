@@ -6,7 +6,58 @@ import { ExternalLink, Code } from "lucide-react";
 
 type Role = 'friend' | 'foe' | 'employer';
 
-const PORTFOLIO_ITEMS = [
+type PortfolioItem = {
+  title: string;
+  category: string;
+  description: string;
+  hostileDesc: string;
+  employerDesc: string;
+  tags: string[];
+  attribution?: string;
+  link?: string;
+  github?: string;
+};
+
+const PORTFOLIO_ITEMS: PortfolioItem[] = [
+  {
+    title: "LIMPETX",
+    category: "SaaS Engineering & Observability",
+    attribution: "Work at CaptainDev",
+    description: "Contributed to a SaaS platform with self-hosted error monitoring across four applications, plus reviews of authorization and tenant isolation. Validated six error-reporting paths in staging.",
+    hostileDesc: "Monitoring online: four applications, six error-reporting paths verified in staging. Authorization and tenant boundaries under review.",
+    employerDesc: "Integrated self-hosted GlitchTip across four applications in a Next.js/TypeScript SaaS ecosystem. Validated six error-reporting paths in staging through CI/CD and smoke tests; audited authorization and tenant isolation.",
+    tags: ["Next.js", "TypeScript", "PostgreSQL", "Docker", "GlitchTip"],
+    link: "https://limpetx.com/",
+  },
+  {
+    title: "CaptainDev",
+    category: "Cloud Migration & Frontend",
+    attribution: "Work at CaptainDev",
+    description: "Migrated a production website from Vercel to Cloudflare Workers and R2. Verified 261 storage objects and improved mobile animations, Safari compatibility, and reduced-motion support.",
+    hostileDesc: "Migration complete: 261 storage objects verified. The first post-cutover hour recorded 1,634 requests with zero server errors.",
+    employerDesc: "Migrated the production website from Vercel to Cloudflare Workers and R2, verifying 261 storage objects. Monitored 1,634 requests with zero 5xx responses in the first post-cutover hour; improved mobile animations and Safari compatibility.",
+    tags: ["Cloudflare Workers", "R2", "CI/CD", "Responsive UI"],
+  },
+  {
+    title: "TSBarnum",
+    category: "E-commerce Modernization",
+    attribution: "Work at CaptainDev",
+    description: "Contributed to the redesign and modernization of an existing PrestaShop storefront, with work on custom themes, responsive interfaces, checkout workflows, and performance.",
+    hostileDesc: "Storefront reconstruction in progress. Contributions cover custom themes, responsive interfaces, checkout workflows, and performance.",
+    employerDesc: "Contributed to an existing PrestaShop storefront using PHP, Smarty, MySQL, and Docker, focusing on custom theme architecture, responsive UX, checkout workflows, and performance optimization.",
+    tags: ["PrestaShop", "PHP", "Smarty", "MySQL", "Docker"],
+    link: "https://staging.tentebarnumts.fr/",
+  },
+  {
+    title: "Aquarium Studio",
+    category: "Music Platform",
+    attribution: "Work at CaptainDev",
+    description: "Contributed to the development and maintenance of a digital music platform serving artists and beatmakers.",
+    hostileDesc: "Studio session active. Development and maintenance contributions to a platform for artists and beatmakers.",
+    employerDesc: "Contributed to the development and maintenance of a digital music product serving artists and beatmakers as part of the CaptainDev team.",
+    tags: [],
+    link: "https://aquarium-studio.com/",
+  },
   {
     title: "DogLoop",
     category: "Full-Stack SaaS",
@@ -69,7 +120,7 @@ const PORTFOLIO_ITEMS = [
   }
 ];
 
-function TiltCard({ project, idx, role }: { project: typeof PORTFOLIO_ITEMS[0], idx: number, role: Role }) {
+function TiltCard({ project, idx, role }: { project: PortfolioItem, idx: number, role: Role }) {
   const ref = useRef<HTMLDivElement>(null);
   
   const x = useMotionValue(0);
@@ -119,7 +170,7 @@ function TiltCard({ project, idx, role }: { project: typeof PORTFOLIO_ITEMS[0], 
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ delay: idx * 0.2, duration: 0.5 }}
+      transition={{ delay: (idx % 3) * 0.2, duration: 0.5 }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ 
@@ -127,7 +178,7 @@ function TiltCard({ project, idx, role }: { project: typeof PORTFOLIO_ITEMS[0], 
         rotateY,
         transformStyle: "preserve-3d"
       }}
-      className="group relative p-[1px] rounded-2xl bg-gradient-to-b from-white/20 to-white/5 cursor-pointer perspective-1000 h-full"
+      className="group relative p-[1px] rounded-2xl bg-gradient-to-b from-white/20 to-white/5 perspective-1000 h-full min-w-0"
     >
       <div 
         className={`absolute inset-0 bg-gradient-to-b opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl ${isFoe ? 'from-red-500/20 to-transparent' : role === 'employer' ? 'from-[#ecc7ae]/20 to-transparent' : 'from-white/10 to-transparent'}`}
@@ -144,27 +195,32 @@ function TiltCard({ project, idx, role }: { project: typeof PORTFOLIO_ITEMS[0], 
         <h3 className={`text-xl sm:text-2xl font-semibold mb-3 sm:mb-4 text-white transition-colors ${hoverColor}`}>
           {project.title}
         </h3>
+        {project.attribution && (
+          <p className="text-xs font-medium text-zinc-300 mb-4">
+            {project.attribution}
+          </p>
+        )}
         <p className="text-zinc-400 text-sm sm:text-base mb-6 sm:mb-8 flex-grow leading-relaxed">
           {description}
         </p>
         
-        <div className="flex flex-wrap gap-2 mb-6 sm:mb-8">
+        {project.tags.length > 0 && <div className="flex flex-wrap gap-2 mb-6 sm:mb-8">
           {project.tags.map((tag, tIdx) => (
             <span key={tIdx} className={`px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-full border ${tagColor}`}>
               {tag}
             </span>
           ))}
-        </div>
+        </div>}
         
         <div className="flex gap-4 items-center">
           {project.link && project.link !== "#" && (
-            <a href={project.link} target="_blank" rel="noopener noreferrer" className={`p-2 bg-white/10 rounded-full transition-colors text-white ${iconHoverColor}`}>
-              <ExternalLink size={18} />
+            <a href={project.link} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${project.title} (opens in a new tab)`} className={`p-3 bg-white/10 rounded-full transition-colors text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${iconHoverColor}`}>
+              <ExternalLink size={20} aria-hidden="true" />
             </a>
           )}
           {project.github && project.github !== "#" && (
-            <a href={project.github} target="_blank" rel="noopener noreferrer" className={`p-2 bg-white/10 rounded-full transition-colors text-white ${iconHoverColor}`}>
-              <Code size={18} />
+            <a href={project.github} target="_blank" rel="noopener noreferrer" aria-label={`View ${project.title} source code (opens in a new tab)`} className={`p-3 bg-white/10 rounded-full transition-colors text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${iconHoverColor}`}>
+              <Code size={20} aria-hidden="true" />
             </a>
           )}
         </div>
@@ -199,7 +255,7 @@ export default function Projects({ role }: { role: Role }) {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8" style={{ perspective: "1000px" }}>
           {PORTFOLIO_ITEMS.map((project, idx) => (
-            <TiltCard key={idx} project={project} idx={idx} role={role} />
+            <TiltCard key={project.title} project={project} idx={idx} role={role} />
           ))}
         </div>
       </motion.div>
