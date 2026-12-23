@@ -37,6 +37,16 @@ const PORTFOLIO_ITEMS: PortfolioItem[] = [
     hostileDesc: "Migration complete: 261 storage objects verified. The first post-cutover hour recorded 1,634 requests with zero server errors.",
     employerDesc: "Migrated the production website from Vercel to Cloudflare Workers and R2, verifying 261 storage objects. Monitored 1,634 requests with zero 5xx responses in the first post-cutover hour; improved mobile animations and Safari compatibility.",
     tags: ["Cloudflare Workers", "R2", "CI/CD", "Responsive UI"],
+    link: "https://captaindev.co/",
+  },
+  {
+    title: "Application Security",
+    category: "Security Audits & Data Protection",
+    attribution: "Work at CaptainDev",
+    description: "Conducted extensive web application security audits, including Hygiene Pro Solutions and Voisine. Identified multiple high- and critical-severity data exposure risks, including potential disclosure of user email addresses, and documented remediation priorities.",
+    hostileDesc: "Security assessment complete. Data protection and access controls reviewed; remediation priorities documented.",
+    employerDesc: "Conducted OWASP-aligned security audits across client web applications, including Hygiene Pro Solutions and Voisine. Identified multiple high- and critical-severity database exposure risks with potential impact on user email privacy. Documented findings and prioritized access control and tenant isolation improvements.",
+    tags: ["OWASP", "Application Security", "Access Control", "Data Protection"],
   },
   {
     title: "TSBarnum",
