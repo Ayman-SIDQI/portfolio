@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, MouseEvent } from "react";
+import { useRef, useState, MouseEvent } from "react";
+import Image from "next/image";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { ExternalLink, Code } from "lucide-react";
+import { ExternalLink, Code, Play, X } from "lucide-react";
 
 type Role = 'friend' | 'foe' | 'employer';
 
@@ -16,6 +17,7 @@ type PortfolioItem = {
   attribution?: string;
   link?: string;
   github?: string;
+  demos?: { title: string; src: string; alt: string; width: number; height: number }[];
 };
 
 const PORTFOLIO_ITEMS: PortfolioItem[] = [
@@ -105,8 +107,10 @@ const PORTFOLIO_ITEMS: PortfolioItem[] = [
     hostileDesc: "Computer vision anomaly detected. You are being analyzed by the neural network.",
     employerDesc: "Integrated complex machine learning pipelines (YOLO/FastAPI) with an interactive 3D frontend using React Three Fiber.",
     tags: ["YOLO", "FastAPI", "Three.js"],
-    link: "#",
-    github: "#",
+    demos: [
+      { title: "Cruise ship", src: "/portEye-cruise.gif", alt: "PortEYE cruise ship classification and 3D visualization demo", width: 800, height: 456 },
+      { title: "Container ship", src: "/portEye-container-no-loading.gif", alt: "PortEYE container ship classification and 3D visualization demo", width: 800, height: 458 },
+    ],
   },
   {
     title: "Ft_transcendence",
@@ -130,7 +134,7 @@ const PORTFOLIO_ITEMS: PortfolioItem[] = [
   }
 ];
 
-function TiltCard({ project, idx, role }: { project: PortfolioItem, idx: number, role: Role }) {
+function TiltCard({ project, idx, role, onOpenDemos }: { project: PortfolioItem, idx: number, role: Role, onOpenDemos: (project: PortfolioItem) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   
   const x = useMotionValue(0);
@@ -223,6 +227,18 @@ function TiltCard({ project, idx, role }: { project: PortfolioItem, idx: number,
         </div>}
         
         <div className="flex gap-4 items-center">
+          {project.demos?.length ? (
+            <button
+              type="button"
+              onClick={() => onOpenDemos(project)}
+              aria-label={`View ${project.title} demos`}
+              aria-haspopup="dialog"
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-3 bg-white/10 text-white text-sm font-medium transition-colors cursor-pointer after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-white ${iconHoverColor}`}
+            >
+              <Play size={16} aria-hidden="true" />
+              View demos
+            </button>
+          ) : null}
           {project.link && project.link !== "#" && (
             <a href={project.link} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${project.title} (opens in a new tab)`} className={`p-3 bg-white/10 rounded-full transition-colors text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${iconHoverColor}`}>
               <ExternalLink size={20} aria-hidden="true" />
@@ -240,6 +256,17 @@ function TiltCard({ project, idx, role }: { project: PortfolioItem, idx: number,
 }
 
 export default function Projects({ role }: { role: Role }) {
+  const demoDialog = useRef<HTMLDialogElement>(null);
+  const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
+
+  const openDemos = (project: PortfolioItem) => {
+    if (!project.demos?.length || !demoDialog.current) return;
+    setActiveProject(project);
+    demoDialog.current.showModal();
+  };
+
+  const closeDemos = () => demoDialog.current?.close();
+
   const getSectionTitle = () => {
     switch (role) {
       case 'foe': return "System Exploits";
@@ -250,6 +277,7 @@ export default function Projects({ role }: { role: Role }) {
   };
 
   const titleColor = role === 'foe' ? "from-red-500 to-red-500/50" : role === 'employer' ? "from-[#ecc7ae] to-[#ecc7ae]/50" : "from-white to-white/50";
+  const demoAccent = role === 'foe' ? "text-red-400" : role === 'employer' ? "text-[#ecc7ae]" : "text-zinc-300";
 
   return (
     <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-12 max-w-6xl mx-auto relative z-10" id="projects">
@@ -265,10 +293,43 @@ export default function Projects({ role }: { role: Role }) {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8" style={{ perspective: "1000px" }}>
           {PORTFOLIO_ITEMS.map((project, idx) => (
-            <TiltCard key={project.title} project={project} idx={idx} role={role} />
+            <TiltCard key={project.title} project={project} idx={idx} role={role} onOpenDemos={openDemos} />
           ))}
         </div>
       </motion.div>
+
+      <dialog
+        ref={demoDialog}
+        aria-labelledby="project-demo-title"
+        onClose={() => setActiveProject(null)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDemos();
+        }}
+        className="fixed inset-0 m-auto w-[calc(100vw-2rem)] max-w-6xl max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#101010] p-0 text-white shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 bg-[#101010]/95 px-5 py-4 backdrop-blur-xl sm:px-8 sm:py-5">
+          <div>
+            <p className={`text-xs font-bold uppercase tracking-widest ${demoAccent}`}>{activeProject?.category}</p>
+            <h2 id="project-demo-title" className="mt-1 text-2xl font-semibold sm:text-3xl">{activeProject?.title ?? "Project"} demos</h2>
+          </div>
+          <button
+            type="button"
+            onClick={closeDemos}
+            aria-label="Close project demos"
+            className="shrink-0 cursor-pointer rounded-full bg-white/10 p-3 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="grid grid-cols-1 gap-4 p-5 sm:gap-6 sm:p-8 lg:grid-cols-2">
+          {activeProject?.demos?.map((demo) => (
+            <figure key={demo.src} className="min-w-0 overflow-hidden rounded-xl border border-white/10 bg-black/40">
+              <Image src={demo.src} alt={demo.alt} width={demo.width} height={demo.height} unoptimized loading="eager" className="block h-auto w-full" />
+              <figcaption className="border-t border-white/10 px-4 py-3 text-sm font-medium text-zinc-200">{demo.title}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </dialog>
     </section>
   );
 }
